@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}RansomShield - Dashboard{% endblock %}
+
+{% block page_title %}RansomShield &mdash; Zero-Day Ransomware Anomaly Detector{% endblock %}
+
+{% block header_meta %}
+<span class="badge badge-status">
+    {% if data_exists %}Data Ready{% else %}No Data{% endif %}
+</span>
+{% endblock %}
+
+{% block content %}
+<p class="page-desc">
+    Semi-supervised anomaly detection system using autoencoder neural networks
+    trained on the UGRansome network intrusion dataset. The model learns normal
+    traffic patterns and flags anomalies through reconstruction error analysis.
+</p>
+
+<!-- Status Indicators -->
+<div class="status-bar">
+    <div class="status-item {% if data_exists %}status-ok{% else %}status-warn{% endif %}">
+        <span class="status-dot"></span>
+        Preprocessed Data: {% if data_exists %}Available{% else %}Not Found{% endif %}
+    </div>
+    <div class="status-item {% if models|length > 0 %}status-ok{% else %}status-warn{% endif %}">
+        <span class="status-dot"></span>
+        Trained Models: {{ models|length }}
+    </div>
+</div>
+
+<!-- Stat Cards -->
+{% if config %}
+<div class="grid-4">
+    <div class="card stat-card">
+        <div class="stat-value">{{ "{:,}".format(config.total_samples) }}</div>
+        <div class="stat-label">Total Samples</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value" style="color: var(--accent-green)">
+            {{ "{:,}".format(config.normal_count) }}
+        </div>
+        <div class="stat-label">Normal (S + SS)</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value" style="color: var(--accent-red)">
+            {{ "{:,}".format(config.anomaly_count) }}
+        </div>
+        <div class="stat-label">Anomaly (A)</div>
+    </div>
+    <div class="card stat-card">
+        <div class="stat-value" style="color: var(--accent-purple)">
+            {{ config.feature_count }}
+        </div>
+        <div class="stat-label">Features</div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="card">
+        <h3 class="card-title">Class Distribution</h3>
+        <div id="chart-labels"></div>
+    </div>
+    <div class="card">
+        <h3 class="card-title">Data Split</h3>
+        <div id="chart-split"></div>
+    </div>
+</div>
+
+<!-- Quick Info -->
+<div class="grid-2" style="margin-top: 24px;">
+    <div class="card">
+        <h3 class="card-title">Preprocessing Summary</h3>
+        <table class="info-table">
+            <tr><td>Columns Dropped</td><td>{{ config.columns_dropped|length }}</td></tr>
+            <tr><td>Encoding</td><td>{{ config.encoding_method }}</td></tr>
+            <tr><td>Scaling</td><td>{{ config.scaling_method }}</td></tr>
+            <tr><td>Log Transform</td><td>{{ config.log_transform }}</td></tr>
+            <tr><td>Netflow Skew (before)</td><td>{{ "%.4f"|format(config.netflow_skew_before) }}</td></tr>
+            <tr><td>Netflow Skew (after)</td><td>{{ "%.4f"|format(config.netflow_skew_after) }}</td></tr>
+        </table>
+    </div>
+    <div class="card">
+        <h3 class="card-title">Recent Models</h3>
+        {% if models %}
+        <table class="info-table">
+            <tr><th>Name</th><th>Epochs</th><th>Loss</th></tr>
+            {% for m in models[:5] %}
+            <tr>
+                <td>{{ m.model_name }}</td>
+                <td>{{ m.epochs_trained }}</td>
+                <td>{{ "%.6f"|format(m.final_val_loss) }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="text-muted">No models trained yet. Go to <a href="/train">Model Training</a>.</p>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card" style="margin-top: 24px; text-align: center; padding: 60px;">
+    <h2 style="color: var(--accent-orange);">Preprocessed Data Not Found</h2>
+    <p class="text-muted">Run the preprocessing pipeline first:</p>
+    <code style="display: block; margin: 20px auto; padding: 15px; background: var(--bg-tertiary); border-radius: 6px; max-width: 500px;">
+        python -m dataset_preprocessing.run_pipeline
+    </code>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if config and label_dist and split_sizes %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Label distribution pie chart (Normal vs Anomaly)
+    const labelData = {{ label_dist | tojson }};
+    const labels = Object.keys(labelData);
+    const counts = labels.map(l => labelData[l].count);
+    const sliceColors = ['#4aff9a', '#ff4a6a'];
+
+    Plotly.newPlot('chart-labels', [{
+        values: counts,
+        labels: labels.map((l, i) => l + ' (' + labelData[l].percentage + '%)'),
+        type: 'pie',
+        marker: { colors: sliceColors },
+        textfont: { color: '#e0e0e0' },
+        hole: 0.4
+    }], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#e0e0e0' },
+        margin: { t: 10, b: 10, l: 10, r: 10 },
+        height: 280,
+        showlegend: true,
+        legend: { font: { color: '#a0a0c0' } }
+    }, { responsive: true, displayModeBar: false });
+
+    // Split sizes bar chart
+    const split = {{ split_sizes | tojson }};
+    Plotly.newPlot('chart-split', [{
+        x: ['Train', 'Validation', 'Test (Normal)', 'Test (Anomaly)'],
+        y: [split.train, split.validation, split.test_normal, split.test_anomaly],
+        type: 'bar',
+        marker: {
+            color: ['#4a9eff', '#9a4aff', '#4aff9a', '#ff4a6a']
+        },
+        text: [split.train, split.validation, split.test_normal, split.test_anomaly].map(v => v.toLocaleString()),
+        textposition: 'outside',
+        textfont: { color: '#e0e0e0', size: 11 }
+    }], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#e0e0e0' },
+        margin: { t: 20, b: 60, l: 60, r: 20 },
+        height: 280,
+        xaxis: { color: '#a0a0c0' },
+        yaxis: { color: '#a0a0c0', gridcolor: '#1a1a3e' }
+    }, { responsive: true, displayModeBar: false });
+});
+</script>
+{% endif %}
+{% endblock %}

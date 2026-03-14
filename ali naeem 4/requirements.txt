@@ -1,0 +1,23 @@
+# RansomShield — Project Dependencies
+# =====================================
+# Tested on Python 3.13 (Windows)
+# Install: pip install -r requirements.txt --prefer-binary
+
+# Web framework
+flask>=3.1.0
+
+# Data science
+pandas>=2.2.0
+numpy>=1.26.0
+scikit-learn>=1.4.0
+
+# Visualization (preprocessing charts)
+matplotlib>=3.8.0
+seaborn>=0.13.0
+scipy>=1.12.0
+
+# Deep learning (autoencoder)
+tensorflow>=2.16.0
+
+# Serialization
+joblib>=1.3.0

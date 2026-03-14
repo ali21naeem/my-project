@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RansomShield{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">&#9737;</div>
+            <h2>RansomShield</h2>
+            <p class="logo-sub">Anomaly Detector</p>
+        </div>
+
+        <ul class="nav-links">
+            <li>
+                <a href="/" class="{% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="nav-icon">&#9632;</span> Dashboard
+                </a>
+            </li>
+            <li>
+                <a href="/dataset" class="{% if active_page == 'dataset' %}active{% endif %}">
+                    <span class="nav-icon">&#9776;</span> Dataset Explorer
+                </a>
+            </li>
+            <li>
+                <a href="/train" class="{% if active_page == 'train' %}active{% endif %}">
+                    <span class="nav-icon">&#9881;</span> Model Training
+                </a>
+            </li>
+            <li>
+                <a href="/results" class="{% if active_page == 'results' %}active{% endif %}">
+                    <span class="nav-icon">&#9733;</span> Results
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <small>UGRansome Dataset v1.0</small>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content">
+        <header class="page-header">
+            <h1>{% block page_title %}{% endblock %}</h1>
+            <div class="header-meta">{% block header_meta %}{% endblock %}</div>
+        </header>
+
+        <div class="page-body">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

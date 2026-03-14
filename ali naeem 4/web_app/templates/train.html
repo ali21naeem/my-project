@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}RansomShield - Model Training{% endblock %}
+{% block page_title %}Model Training{% endblock %}
+
+{% block content %}
+<div class="grid-2-right">
+    <!-- Left: Configuration Form -->
+    <div class="card">
+        <h3 class="card-title">Autoencoder Configuration</h3>
+
+        <form id="train-form" onsubmit="startTraining(event)">
+            <!-- Model Name -->
+            <div class="form-group">
+                <label>Model Name</label>
+                <input type="text" class="form-input" id="model-name"
+                       placeholder="e.g. autoencoder_v1" required>
+            </div>
+
+            <h4 class="form-section">Architecture</h4>
+
+            <!-- Encoding Layers -->
+            <div class="form-group">
+                <label>Encoding Layers (comma-separated)</label>
+                <input type="text" class="form-input" id="architecture"
+                       value="128,64,16" placeholder="128,64,16">
+                <small class="form-hint">Decoder mirrors encoder automatically</small>
+            </div>
+
+            <!-- Activation -->
+            <div class="form-group">
+                <label>Activation Function</label>
+                <select class="form-select" id="activation">
+                    <option value="relu" selected>ReLU</option>
+                    <option value="leaky_relu">Leaky ReLU</option>
+                    <option value="tanh">Tanh</option>
+                    <option value="elu">ELU</option>
+                </select>
+            </div>
+
+            <!-- Batch Norm -->
+            <div class="form-group form-inline">
+                <label>
+                    <input type="checkbox" id="use-batchnorm" checked>
+                    Use Batch Normalization
+                </label>
+            </div>
+
+            <!-- Dropout -->
+            <div class="form-group">
+                <label>Dropout Rate: <span id="dropout-val">0.2</span></label>
+                <input type="range" class="form-range" id="dropout-rate"
+                       min="0" max="0.5" step="0.05" value="0.2"
+                       oninput="document.getElementById('dropout-val').textContent=this.value">
+            </div>
+
+            <h4 class="form-section">Training</h4>
+
+            <!-- Epochs -->
+            <div class="form-group">
+                <label>Epochs</label>
+                <input type="number" class="form-input" id="epochs"
+                       value="100" min="1" max="500">
+            </div>
+
+            <!-- Batch Size -->
+            <div class="form-group">
+                <label>Batch Size</label>
+                <select class="form-select" id="batch-size">
+                    <option value="64">64</option>
+                    <option value="128">128</option>
+                    <option value="256" selected>256</option>
+                    <option value="512">512</option>
+                </select>
+            </div>
+
+            <!-- Learning Rate -->
+            <div class="form-group">
+                <label>Learning Rate</label>
+                <input type="number" class="form-input" id="learning-rate"
+                       value="0.001" min="0.00001" max="0.1" step="0.0001">
+            </div>
+
+            <!-- Early Stopping -->
+            <div class="form-group">
+                <label>Early Stopping Patience</label>
+                <input type="number" class="form-input" id="patience"
+                       value="10" min="1" max="50">
+            </div>
+
+            <h4 class="form-section">Threshold</h4>
+
+            <!-- Threshold Method -->
+            <div class="form-group">
+                <label>Threshold Method</label>
+                <select class="form-select" id="threshold-method"
+                        onchange="toggleManualThreshold()">
+                    <option value="f1_optimized" selected>F1 Optimized (Recommended)</option>
+                    <option value="95th_percentile">95th Percentile</option>
+                    <option value="99th_percentile">99th Percentile</option>
+                    <option value="manual">Manual</option>
+                </select>
+            </div>
+
+            <!-- Manual Threshold -->
+            <div class="form-group" id="manual-threshold-group" style="display:none;">
+                <label>Manual Threshold Value</label>
+                <input type="number" class="form-input" id="manual-threshold"
+                       value="0.01" step="0.001">
+            </div>
+
+            {% if config %}
+            <div class="form-info">
+                <small>Dataset: {{ "{:,}".format(config.split_sizes.train) }} training samples, {{ config.feature_count }} features</small>
+            </div>
+            {% endif %}
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg" id="train-btn">
+                    Train Model
+                </button>
+                <button type="button" class="btn btn-danger" id="stop-btn"
+                        onclick="stopTraining()" style="display:none;">
+                    Stop Training
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right: Training Monitor -->
+    <div>
+        <!-- Progress Card -->
+        <div class="card" id="progress-card" style="display:none;">
+            <h3 class="card-title">Training Progress</h3>
+
+            <div class="progress-stats">
+                <div class="progress-stat">
+                    <span class="text-muted">Epoch</span>
+                    <span id="epoch-counter" class="mono-value">0 / 0</span>
+                </div>
+                <div class="progress-stat">
+                    <span class="text-muted">Loss</span>
+                    <span id="current-loss" class="mono-value">-</span>
+                </div>
+                <div class="progress-stat">
+                    <span class="text-muted">Val Loss</span>
+                    <span id="current-val-loss" class="mono-value">-</span>
+                </div>
+                <div class="progress-stat">
+                    <span class="text-muted">Time</span>
+                    <span id="elapsed-time" class="mono-value">-</span>
+                </div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progress-bar" style="width: 0%"></div>
+            </div>
+
+            <div id="loss-chart" style="margin-top: 20px;"></div>
+
+            <div id="training-status" class="training-status" style="display:none;"></div>
+        </div>
+
+        <!-- Saved Models -->
+        <div class="card" style="margin-top: 20px;">
+            <h3 class="card-title">Saved Models</h3>
+            {% if models %}
+            <div class="model-list">
+                {% for m in models %}
+                <div class="model-item">
+                    <div class="model-name">{{ m.model_name }}</div>
+                    <div class="model-meta">
+                        <span>Arch: {{ m.architecture }}</span>
+                        <span>Epochs: {{ m.epochs_trained }}</span>
+                        <span>Loss: {{ "%.6f"|format(m.final_val_loss) }}</span>
+                    </div>
+                    <div class="model-meta">
+                        <span>Threshold: {{ "%.6f"|format(m.threshold) }}</span>
+                        <span>{{ m.created_at[:19] }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted">No models trained yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentSessionId = null;
+let eventSource = null;
+let lossData = { epochs: [], loss: [], val_loss: [] };
+
+function toggleManualThreshold() {
+    const method = document.getElementById('threshold-method').value;
+    document.getElementById('manual-threshold-group').style.display =
+        method === 'manual' ? 'block' : 'none';
+}
+
+function startTraining(e) {
+    e.preventDefault();
+
+    const params = {
+        model_name: document.getElementById('model-name').value.trim(),
+        architecture: document.getElementById('architecture').value.trim(),
+        activation: document.getElementById('activation').value,
+        use_batchnorm: document.getElementById('use-batchnorm').checked,
+        dropout_rate: parseFloat(document.getElementById('dropout-rate').value),
+        epochs: parseInt(document.getElementById('epochs').value),
+        batch_size: parseInt(document.getElementById('batch-size').value),
+        learning_rate: parseFloat(document.getElementById('learning-rate').value),
+        patience: parseInt(document.getElementById('patience').value),
+        threshold_method: document.getElementById('threshold-method').value,
+        manual_threshold: parseFloat(document.getElementById('manual-threshold').value)
+    };
+
+    // Validate
+    if (!params.model_name) {
+        alert('Please enter a model name.');
+        return;
+    }
+
+    // Show progress UI
+    document.getElementById('progress-card').style.display = 'block';
+    document.getElementById('train-btn').disabled = true;
+    document.getElementById('stop-btn').style.display = 'inline-block';
+    document.getElementById('training-status').style.display = 'none';
+
+    // Reset chart data
+    lossData = { epochs: [], loss: [], val_loss: [] };
+
+    // Initialize loss chart
+    Plotly.newPlot('loss-chart', [
+        { x: [], y: [], name: 'Train Loss', line: { color: '#4a9eff' } },
+        { x: [], y: [], name: 'Val Loss', line: { color: '#ff4a6a' } }
+    ], {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { color: '#e0e0e0', size: 11 },
+        margin: { t: 30, b: 40, l: 50, r: 20 },
+        height: 250,
+        xaxis: { title: 'Epoch', color: '#a0a0c0', gridcolor: '#1a1a3e' },
+        yaxis: { title: 'Loss (MSE)', color: '#a0a0c0', gridcolor: '#1a1a3e' },
+        legend: { x: 0.7, y: 1 },
+        title: { text: 'Training Loss', font: { size: 13, color: '#4afff0' } }
+    }, { responsive: true, displayModeBar: false });
+
+    // Start training via API
+    fetch('/api/train', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.error) {
+            showStatus(data.error, 'error');
+            resetUI();
+            return;
+        }
+
+        currentSessionId = data.session_id;
+
+        // Open SSE connection
+        eventSource = new EventSource(`/api/train/progress/${currentSessionId}`);
+
+        eventSource.onmessage = function(event) {
+            const msg = JSON.parse(event.data);
+
+            if (msg.event === 'epoch') {
+                updateProgress(msg);
+            } else if (msg.event === 'complete') {
+                onTrainingComplete(msg);
+            } else if (msg.event === 'error') {
+                showStatus('Error: ' + msg.message, 'error');
+                resetUI();
+            }
+        };
+
+        eventSource.onerror = function() {
+            // EventSource will auto-reconnect, but if training is done, close it
+            if (eventSource.readyState === EventSource.CLOSED) {
+                resetUI();
+            }
+        };
+    })
+    .catch(err => {
+        showStatus('Failed to start training: ' + err, 'error');
+        resetUI();
+    });
+}
+
+function updateProgress(msg) {
+    // Update stats
+    document.getElementById('epoch-counter').textContent = `${msg.epoch} / ${msg.total_epochs}`;
+    document.getElementById('current-loss').textContent = msg.loss.toFixed(6);
+    document.getElementById('current-val-loss').textContent = msg.val_loss.toFixed(6);
+    document.getElementById('elapsed-time').textContent = msg.elapsed + 's';
+
+    // Progress bar
+    const pct = (msg.epoch / msg.total_epochs) * 100;
+    document.getElementById('progress-bar').style.width = pct + '%';
+
+    // Update loss chart
+    Plotly.extendTraces('loss-chart', {
+        x: [[msg.epoch], [msg.epoch]],
+        y: [[msg.loss], [msg.val_loss]]
+    }, [0, 1]);
+}
+
+function onTrainingComplete(msg) {
+    if (eventSource) {
+        eventSource.close();
+        eventSource = null;
+    }
+
+    document.getElementById('progress-bar').style.width = '100%';
+
+    showStatus(
+        `Training complete! Model "${msg.model_name}" saved. ` +
+        `Epochs: ${msg.epochs_trained}, Val Loss: ${msg.final_val_loss.toFixed(6)}, ` +
+        `Threshold: ${msg.threshold.toFixed(6)}. ` +
+        `<a href="/results" style="color: var(--accent-cyan);">View Results &rarr;</a>`,
+        'success'
+    );
+
+    resetUI();
+}
+
+function stopTraining() {
+    if (currentSessionId) {
+        fetch(`/api/train/stop/${currentSessionId}`, { method: 'POST' });
+    }
+}
+
+function showStatus(html, type) {
+    const el = document.getElementById('training-status');
+    el.style.display = 'block';
+    el.className = 'training-status status-' + type;
+    el.innerHTML = html;
+}
+
+function resetUI() {
+    document.getElementById('train-btn').disabled = false;
+    document.getElementById('stop-btn').style.display = 'none';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}RansomShield - Dataset Explorer{% endblock %}
+{% block page_title %}Dataset Explorer{% endblock %}
+
+{% block content %}
+{% if config %}
+
+<!-- Quick Stats -->
+<div class="grid-4" style="margin-bottom: 24px;">
+    <div class="card stat-card-sm">
+        <div class="stat-value-sm">{{ "{:,}".format(config.total_samples) }}</div>
+        <div class="stat-label">Total Rows</div>
+    </div>
+    <div class="card stat-card-sm">
+        <div class="stat-value-sm">{{ config.original_columns|length }}</div>
+        <div class="stat-label">Original Columns</div>
+    </div>
+    <div class="card stat-card-sm">
+        <div class="stat-value-sm">{{ config.feature_count }}</div>
+        <div class="stat-label">Final Features</div>
+    </div>
+    <div class="card stat-card-sm">
+        <div class="stat-value-sm">{{ config.columns_dropped|length }}</div>
+        <div class="stat-label">Columns Dropped</div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tab-charts')">EDA Charts</button>
+    <button class="tab-btn" onclick="showTab('tab-data')">Raw Data</button>
+    <button class="tab-btn" onclick="showTab('tab-config')">Preprocessing Config</button>
+    <button class="tab-btn" onclick="showTab('tab-report')">Full Report</button>
+</div>
+
+<!-- Tab: EDA Charts -->
+<div id="tab-charts" class="tab-content active">
+    <div class="chart-gallery">
+        {% for chart in charts %}
+        <div class="card chart-card">
+            <h4 class="chart-title">{{ chart.replace('.png','').replace('_',' ').title() }}</h4>
+            <img src="/charts/{{ chart }}" alt="{{ chart }}" class="chart-img" onclick="openModal(this.src)">
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Tab: Raw Data Table -->
+<div id="tab-data" class="tab-content" style="display:none;">
+    <div class="card">
+        <div class="table-controls">
+            <span id="table-info" class="text-muted">Loading...</span>
+            <div class="pagination">
+                <button class="btn btn-sm" id="prev-page" onclick="loadPage('prev')">&lt; Prev</button>
+                <span id="page-info" class="text-muted"></span>
+                <button class="btn btn-sm" id="next-page" onclick="loadPage('next')">Next &gt;</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="data-table" id="data-table">
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Tab: Config -->
+<div id="tab-config" class="tab-content" style="display:none;">
+    <div class="grid-2">
+        <div class="card">
+            <h3 class="card-title">Preprocessing Decisions</h3>
+            <table class="info-table">
+                <tr><td>Columns Dropped</td><td>{{ config.columns_dropped|join(', ') }}</td></tr>
+                <tr><td>Encoding Method</td><td>{{ config.encoding_method }}</td></tr>
+                <tr><td>Scaling Method</td><td>{{ config.scaling_method }}</td></tr>
+                <tr><td>Log Transform</td><td>{{ config.log_transform }}</td></tr>
+                <tr><td>Random State</td><td>{{ config.random_state }}</td></tr>
+            </table>
+        </div>
+        <div class="card">
+            <h3 class="card-title">Split Sizes</h3>
+            <table class="info-table">
+                <tr><td>Training Set</td><td>{{ "{:,}".format(config.split_sizes.train) }} rows (normal only)</td></tr>
+                <tr><td>Validation Set</td><td>{{ "{:,}".format(config.split_sizes.validation) }} rows (normal only)</td></tr>
+                <tr><td>Test Set (Total)</td><td>{{ "{:,}".format(config.split_sizes.test) }} rows</td></tr>
+                <tr><td>Test Normal</td><td>{{ "{:,}".format(config.split_sizes.test_normal) }}</td></tr>
+                <tr><td>Test Anomaly</td><td>{{ "{:,}".format(config.split_sizes.test_anomaly) }}</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="card" style="margin-top: 20px;">
+        <h3 class="card-title">Feature Names ({{ feature_names|length }})</h3>
+        <div class="feature-list">
+            {% for name in feature_names %}
+            <span class="feature-tag">{{ name }}</span>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Tab: Full Report -->
+<div id="tab-report" class="tab-content" style="display:none;">
+    <div class="card">
+        <iframe src="/report" class="report-iframe" title="Data Inspection Report"></iframe>
+    </div>
+</div>
+
+<!-- Image Modal -->
+<div id="img-modal" class="modal" onclick="closeModal()">
+    <img id="modal-img" class="modal-img" src="">
+</div>
+
+{% else %}
+<div class="card" style="text-align: center; padding: 60px;">
+    <h2 style="color: var(--accent-orange);">No Data Available</h2>
+    <p class="text-muted">Run the preprocessing pipeline to generate charts and processed data.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Tab switching
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).style.display = 'block';
+    event.target.classList.add('active');
+
+    if (tabId === 'tab-data' && !window._dataLoaded) {
+        window._dataLoaded = true;
+        window._currentPage = 1;
+        loadTableData(1);
+    }
+}
+
+// Image modal
+function openModal(src) {
+    document.getElementById('modal-img').src = src;
+    document.getElementById('img-modal').classList.add('active');
+}
+function closeModal() {
+    document.getElementById('img-modal').classList.remove('active');
+}
+
+// Data table pagination
+let currentPage = 1;
+const perPage = 50;
+
+function loadPage(dir) {
+    if (dir === 'prev' && currentPage > 1) currentPage--;
+    else if (dir === 'next') currentPage++;
+    loadTableData(currentPage);
+}
+
+function loadTableData(page) {
+    fetch(`/api/sample?page=${page}&per_page=${perPage}`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) return;
+
+            currentPage = data.current_page;
+
+            // Header
+            const thead = document.getElementById('table-head');
+            thead.innerHTML = '<tr>' + data.columns.map(c => `<th>${c}</th>`).join('') + '</tr>';
+
+            // Body
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = data.rows.map(row =>
+                '<tr>' + data.columns.map(c => {
+                    let val = row[c];
+                    if (c === 'Prediction') {
+                        const cls = val === 'A' ? 'badge-anomaly' : 'badge-normal';
+                        return `<td><span class="badge ${cls}">${val}</span></td>`;
+                    }
+                    return `<td>${val !== null ? val : ''}</td>`;
+                }).join('') + '</tr>'
+            ).join('');
+
+            // Info
+            document.getElementById('table-info').textContent =
+                `Showing ${(page-1)*perPage + 1}-${Math.min(page*perPage, data.total_rows)} of ${data.total_rows.toLocaleString()} rows`;
+            document.getElementById('page-info').textContent =
+                `Page ${page} of ${data.total_pages}`;
+
+            document.getElementById('prev-page').disabled = page <= 1;
+            document.getElementById('next-page').disabled = page >= data.total_pages;
+        });
+}
+</script>
+{% endblock %}

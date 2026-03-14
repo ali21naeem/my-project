@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+
+{% block title %}RansomShield - Results{% endblock %}
+{% block page_title %}Evaluation Results{% endblock %}
+
+{% block content %}
+{% if models %}
+<!-- Model Selection -->
+<div class="card" style="margin-bottom: 24px;">
+    <div class="eval-controls">
+        <div class="form-group" style="margin-bottom: 0; flex: 1;">
+            <label>Select Model</label>
+            <select class="form-select" id="model-select">
+                {% for m in models %}
+                <option value="{{ m.model_name }}">{{ m.model_name }} ({{ m.created_at[:19] }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" onclick="evaluateModel()" id="eval-btn">
+            Evaluate
+        </button>
+        {% if models|length > 1 %}
+        <button class="btn btn-outline" onclick="compareModels()">
+            Compare All
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Loading -->
+<div id="eval-loading" style="display:none; text-align:center; padding: 40px;">
+    <div class="spinner"></div>
+    <p class="text-muted" style="margin-top: 15px;">Evaluating model on test set...</p>
+</div>
+
+<!-- Results Container (hidden until evaluation) -->
+<div id="results-container" style="display:none;">
+    <!-- Metrics Cards -->
+    <div class="grid-4" id="metrics-cards"></div>
+
+    <!-- Detailed Metrics Table -->
+    <div class="card" style="margin-top: 24px;">
+        <h3 class="card-title">Detailed Metrics</h3>
+        <table class="info-table" id="metrics-table"></table>
+    </div>
+
+    <!-- Charts Row 1: Training History + Reconstruction Error -->
+    <div class="grid-2" style="margin-top: 24px;">
+        <div class="card">
+            <h3 class="card-title">Training Loss History</h3>
+            <div id="chart-history"></div>
+        </div>
+        <div class="card">
+            <h3 class="card-title">Reconstruction Error Distribution</h3>
+            <div id="chart-errors"></div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2: ROC + PR Curve -->
+    <div class="grid-2" style="margin-top: 24px;">
+        <div class="card">
+            <h3 class="card-title">ROC Curve</h3>
+            <div id="chart-roc"></div>
+        </div>
+        <div class="card">
+            <h3 class="card-title">Precision-Recall Curve</h3>
+            <div id="chart-pr"></div>
+        </div>
+    </div>
+
+    <!-- Charts Row 3: Confusion Matrix + F1 Sweep -->
+    <div class="grid-2" style="margin-top: 24px;">
+        <div class="card">
+            <h3 class="card-title">Confusion Matrix</h3>
+            <div id="chart-cm"></div>
+        </div>
+        <div class="card">
+            <h3 class="card-title">F1 Score vs Threshold</h3>
+            <div id="chart-f1sweep"></div>
+        </div>
+    </div>
+
+    <!-- Per-Feature Error -->
+    <div class="card" style="margin-top: 24px;">
+        <h3 class="card-title">Per-Feature Reconstruction Error</h3>
+        <div id="chart-feature-error"></div>
+    </div>
+</div>
+
+<!-- Comparison Container -->
+<div id="compare-container" style="display:none;">
+    <div class="card" style="margin-top: 24px;">
+        <h3 class="card-title">Model Comparison</h3>
+        <div class="table-wrapper">
+            <table class="data-table" id="compare-table"></table>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="card" style="text-align: center; padding: 60px;">
+    <h2 style="color: var(--accent-orange);">No Models Available</h2>
+    <p class="text-muted">Train a model first on the <a href="/train">Training page</a>.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartLayout = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#e0e0e0', size: 11 },
+    margin: { t: 30, b: 50, l: 55, r: 20 },
+    height: 320,
+    xaxis: { color: '#a0a0c0', gridcolor: '#1a1a3e' },
+    yaxis: { color: '#a0a0c0', gridcolor: '#1a1a3e' }
+};
+const chartConfig = { responsive: true, displayModeBar: false };
+
+function evaluateModel() {
+    const name = document.getElementById('model-select').value;
+    document.getElementById('eval-loading').style.display = 'block';
+    document.getElementById('results-container').style.display = 'none';
+    document.getElementById('compare-container').style.display = 'none';
+    document.getElementById('eval-btn').disabled = true;
+
+    fetch(`/api/evaluate/${name}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('eval-loading').style.display = 'none';
+            document.getElementById('eval-btn').disabled = false;
+
+            if (data.error) {
+                alert('Error: ' + data.error);
+                return;
+            }
+            renderResults(data);
+        })
+        .catch(err => {
+            document.getElementById('eval-loading').style.display = 'none';
+            document.getElementById('eval-btn').disabled = false;
+            alert('Evaluation failed: ' + err);
+        });
+}
+
+function renderResults(data) {
+    document.getElementById('results-container').style.display = 'block';
+
+    // Metrics cards
+    const cards = document.getElementById('metrics-cards');
+    const metricColor = v => v >= 0.9 ? 'var(--accent-green)' : (v >= 0.7 ? 'var(--accent-orange)' : 'var(--accent-red)');
+    cards.innerHTML = [
+        { label: 'ROC-AUC', value: data.roc_auc },
+        { label: 'Accuracy', value: data.accuracy },
+        { label: 'Precision', value: data.precision },
+        { label: 'F1 Score', value: data.f1 }
+    ].map(m => `
+        <div class="card stat-card">
+            <div class="stat-value" style="color:${metricColor(m.value)}">${(m.value * 100).toFixed(2)}%</div>
+            <div class="stat-label">${m.label}</div>
+        </div>
+    `).join('');
+
+    // Detailed metrics table
+    const mt = document.getElementById('metrics-table');
+    mt.innerHTML = `
+        <tr><td>ROC-AUC</td><td>${data.roc_auc.toFixed(4)}</td></tr>
+        <tr><td>Accuracy</td><td>${(data.accuracy * 100).toFixed(2)}%</td></tr>
+        <tr><td>Precision (Anomaly)</td><td>${(data.precision * 100).toFixed(2)}%</td></tr>
+        <tr><td>Recall (Anomaly)</td><td>${(data.recall * 100).toFixed(2)}%</td></tr>
+        <tr><td>F1 (Anomaly)</td><td>${(data.f1 * 100).toFixed(2)}%</td></tr>
+        <tr><td>Precision (Normal)</td><td>${(data.precision_normal * 100).toFixed(2)}%</td></tr>
+        <tr><td>Recall (Normal)</td><td>${(data.recall_normal * 100).toFixed(2)}%</td></tr>
+        <tr><td>F1 (Normal)</td><td>${(data.f1_normal * 100).toFixed(2)}%</td></tr>
+        <tr><td>Threshold</td><td>${data.threshold.toFixed(6)}</td></tr>
+        <tr><td>True Positives</td><td>${data.tp.toLocaleString()}</td></tr>
+        <tr><td>False Positives</td><td>${data.fp.toLocaleString()}</td></tr>
+        <tr><td>True Negatives</td><td>${data.tn.toLocaleString()}</td></tr>
+        <tr><td>False Negatives</td><td>${data.fn.toLocaleString()}</td></tr>
+    `;
+
+    // Training history
+    if (data.model_config && data.model_config.training_history) {
+        const hist = data.model_config.training_history;
+        const epochs = hist.loss.map((_, i) => i + 1);
+        Plotly.newPlot('chart-history', [
+            { x: epochs, y: hist.loss, name: 'Train Loss', line: { color: '#4a9eff' } },
+            { x: epochs, y: hist.val_loss, name: 'Val Loss', line: { color: '#ff4a6a' } }
+        ], { ...chartLayout, xaxis: { ...chartLayout.xaxis, title: 'Epoch' },
+             yaxis: { ...chartLayout.yaxis, title: 'MSE Loss' } }, chartConfig);
+    }
+
+    // Reconstruction error distribution
+    Plotly.newPlot('chart-errors', [
+        { x: data.error_distribution.normal, type: 'histogram', name: 'Normal',
+          marker: { color: 'rgba(74,255,154,0.5)' }, nbinsx: 60 },
+        { x: data.error_distribution.anomaly, type: 'histogram', name: 'Anomaly',
+          marker: { color: 'rgba(255,74,106,0.5)' }, nbinsx: 60 }
+    ], {
+        ...chartLayout, barmode: 'overlay',
+        xaxis: { ...chartLayout.xaxis, title: 'Reconstruction Error (MSE)' },
+        yaxis: { ...chartLayout.yaxis, title: 'Count' },
+        shapes: [{
+            type: 'line', x0: data.threshold, x1: data.threshold,
+            y0: 0, y1: 1, yref: 'paper',
+            line: { color: '#ffa04a', width: 2, dash: 'dash' }
+        }],
+        annotations: [{
+            x: data.threshold, y: 1, yref: 'paper',
+            text: 'Threshold', showarrow: false,
+            font: { color: '#ffa04a', size: 11 }, yanchor: 'bottom'
+        }]
+    }, chartConfig);
+
+    // ROC curve
+    Plotly.newPlot('chart-roc', [
+        { x: data.roc_curve.fpr, y: data.roc_curve.tpr,
+          name: `AUC = ${data.roc_auc.toFixed(4)}`, line: { color: '#4a9eff', width: 2 } },
+        { x: [0, 1], y: [0, 1], name: 'Random',
+          line: { color: '#6a6a8a', dash: 'dash', width: 1 }, showlegend: false }
+    ], {
+        ...chartLayout,
+        xaxis: { ...chartLayout.xaxis, title: 'False Positive Rate', range: [0, 1] },
+        yaxis: { ...chartLayout.yaxis, title: 'True Positive Rate', range: [0, 1] }
+    }, chartConfig);
+
+    // Precision-Recall curve
+    Plotly.newPlot('chart-pr', [
+        { x: data.pr_curve.recall, y: data.pr_curve.precision,
+          name: `PR AUC = ${data.pr_auc.toFixed(4)}`, line: { color: '#9a4aff', width: 2 } }
+    ], {
+        ...chartLayout,
+        xaxis: { ...chartLayout.xaxis, title: 'Recall', range: [0, 1] },
+        yaxis: { ...chartLayout.yaxis, title: 'Precision', range: [0, 1] }
+    }, chartConfig);
+
+    // Confusion matrix
+    const cm = data.confusion_matrix;
+    const cmLabels = ['Normal', 'Anomaly'];
+    Plotly.newPlot('chart-cm', [{
+        z: cm, x: cmLabels, y: cmLabels,
+        type: 'heatmap',
+        colorscale: [[0, '#12122a'], [1, '#4a9eff']],
+        text: cm.map(row => row.map(v => v.toLocaleString())),
+        texttemplate: '%{text}',
+        textfont: { size: 16, color: '#e0e0e0' },
+        showscale: false
+    }], {
+        ...chartLayout, height: 300,
+        xaxis: { ...chartLayout.xaxis, title: 'Predicted' },
+        yaxis: { ...chartLayout.yaxis, title: 'Actual', autorange: 'reversed' }
+    }, chartConfig);
+
+    // F1 vs threshold sweep
+    const sweep = data.f1_threshold_sweep;
+    const maxF1Idx = sweep.f1_scores.indexOf(Math.max(...sweep.f1_scores));
+    Plotly.newPlot('chart-f1sweep', [
+        { x: sweep.thresholds, y: sweep.f1_scores, name: 'F1 Score',
+          line: { color: '#4afff0', width: 2 } }
+    ], {
+        ...chartLayout,
+        xaxis: { ...chartLayout.xaxis, title: 'Threshold' },
+        yaxis: { ...chartLayout.yaxis, title: 'F1 Score' },
+        shapes: [{
+            type: 'line', x0: data.threshold, x1: data.threshold,
+            y0: 0, y1: 1, yref: 'paper',
+            line: { color: '#ffa04a', width: 2, dash: 'dash' }
+        }],
+        annotations: [{
+            x: data.threshold, y: sweep.f1_scores[maxF1Idx] || 0,
+            text: `Optimal: ${data.threshold.toFixed(4)}`,
+            showarrow: true, arrowcolor: '#ffa04a',
+            font: { color: '#ffa04a', size: 11 }
+        }]
+    }, chartConfig);
+
+    // Per-feature error
+    const fe = data.per_feature_error;
+    Plotly.newPlot('chart-feature-error', [{
+        x: fe.features, y: fe.errors, type: 'bar',
+        marker: { color: fe.errors.map(e => e > Math.max(...fe.errors) * 0.5 ? '#ff4a6a' : '#4a9eff') }
+    }], {
+        ...chartLayout, height: 350,
+        xaxis: { ...chartLayout.xaxis, tickangle: -45 },
+        yaxis: { ...chartLayout.yaxis, title: 'Mean Reconstruction Error' }
+    }, chartConfig);
+}
+
+function compareModels() {
+    document.getElementById('compare-container').style.display = 'block';
+
+    const modelNames = Array.from(document.getElementById('model-select').options).map(o => o.value);
+
+    fetch('/api/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model_names: modelNames })
+    })
+    .then(r => r.json())
+    .then(data => {
+        const table = document.getElementById('compare-table');
+        const models = data.models;
+        if (!models || models.length === 0) return;
+
+        let html = '<thead><tr><th>Property</th>';
+        models.forEach(m => { html += `<th>${m.model_name}</th>`; });
+        html += '</tr></thead><tbody>';
+
+        const rows = [
+            ['Architecture', m => JSON.stringify(m.architecture)],
+            ['Activation', m => m.activation],
+            ['Dropout', m => m.dropout_rate],
+            ['Batch Size', m => m.batch_size],
+            ['Learning Rate', m => m.learning_rate],
+            ['Epochs Trained', m => m.epochs_trained],
+            ['Final Loss', m => m.final_loss?.toFixed(6)],
+            ['Final Val Loss', m => m.final_val_loss?.toFixed(6)],
+            ['Threshold', m => m.threshold?.toFixed(6)],
+            ['Training Time', m => m.training_time_seconds + 's'],
+        ];
+
+        rows.forEach(([label, fn]) => {
+            html += `<tr><td>${label}</td>`;
+            models.forEach(m => { html += `<td>${fn(m)}</td>`; });
+            html += '</tr>';
+        });
+
+        html += '</tbody>';
+        table.innerHTML = html;
+    });
+}
+</script>
+{% endblock %}

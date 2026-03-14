@@ -1,0 +1,81 @@
+{
+  "original_shape": [
+    149043,
+    14
+  ],
+  "original_columns": [
+    "Time",
+    "Protcol",
+    "Flag",
+    "Family",
+    "Clusters",
+    "SeddAddress",
+    "ExpAddress",
+    "BTC",
+    "USD",
+    "Netflow_Bytes",
+    "IPaddress",
+    "Threats",
+    "Port",
+    "Prediction"
+  ],
+  "columns_dropped": [
+    "Time",
+    "SeddAddress",
+    "ExpAddress",
+    "IPaddress",
+    "Family",
+    "Threats"
+  ],
+  "netflow_skew_before": 1.5736883878707886,
+  "netflow_skew_after": -0.6289348602294922,
+  "normal_count": 106482,
+  "anomaly_count": 42561,
+  "total_samples": 149043,
+  "feature_count": 15,
+  "split_sizes": {
+    "train": 76666,
+    "validation": 8519,
+    "test": 63858,
+    "test_normal": 21297,
+    "test_anomaly": 42561
+  },
+  "feature_names": [
+    "Clusters",
+    "BTC",
+    "USD",
+    "Netflow_Bytes",
+    "Port",
+    "Protcol_TCP",
+    "Protcol_UDP",
+    "Flag_AF",
+    "Flag_AP",
+    "Flag_APRSF",
+    "Flag_APS",
+    "Flag_APSF",
+    "Flag_ARF",
+    "Flag_ASF",
+    "Flag_R"
+  ],
+  "columns_after_encoding": [
+    "Clusters",
+    "BTC",
+    "USD",
+    "Netflow_Bytes",
+    "Port",
+    "Protcol_TCP",
+    "Protcol_UDP",
+    "Flag_AF",
+    "Flag_AP",
+    "Flag_APRSF",
+    "Flag_APS",
+    "Flag_APSF",
+    "Flag_ARF",
+    "Flag_ASF",
+    "Flag_R"
+  ],
+  "scaling_method": "MinMaxScaler",
+  "log_transform": "Netflow_Bytes (np.log1p)",
+  "encoding_method": "pd.get_dummies(drop_first=True)",
+  "random_state": 42
+}

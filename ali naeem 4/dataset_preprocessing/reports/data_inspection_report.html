@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RansomShield — Data Inspection Report</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a1a;
+            color: #e8e8f0;
+            padding: 40px;
+            line-height: 1.6;
+        }
+        h1 {
+            font-family: 'Consolas', monospace;
+            color: #4afff0;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            border-bottom: 2px solid #2a2a5a;
+            padding-bottom: 12px;
+        }
+        .subtitle {
+            color: #a0a0c0;
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+        }
+        h2 {
+            color: #4a9eff;
+            font-size: 1.3rem;
+            margin: 30px 0 15px 0;
+            padding-left: 10px;
+            border-left: 3px solid #4a9eff;
+        }
+        h3 {
+            color: #9a4aff;
+            font-size: 1.1rem;
+            margin: 20px 0 10px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+        th {
+            background: #1a1a3e;
+            color: #4a9eff;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 2px solid #4a4ae0;
+            font-family: 'Consolas', monospace;
+        }
+        td {
+            padding: 8px 14px;
+            border-bottom: 1px solid #2a2a4a;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+        }
+        tr:hover td { background: #161632; }
+        .highlight { color: #ff4a6a; font-weight: bold; }
+        .good { color: #4aff9a; }
+        .warn { color: #ffa04a; }
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #161632;
+            border: 1px solid #2a2a5a;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #4afff0;
+            font-family: 'Consolas', monospace;
+        }
+        .stat-label {
+            color: #a0a0c0;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-s { background: rgba(74, 255, 154, 0.15); color: #4aff9a; }
+        .badge-ss { background: rgba(74, 158, 255, 0.15); color: #4a9eff; }
+        .badge-a { background: rgba(255, 74, 106, 0.15); color: #ff4a6a; }
+    </style>
+</head>
+<body>
+    <h1>RansomShield — Data Inspection Report</h1>
+    <p class="subtitle">Generated: 2026-03-05 19:28:42 | UGRansome Dataset Analysis</p>
+
+    <!-- Overview Cards -->
+    <h2>Dataset Overview</h2>
+    <div class="stat-grid">
+        <div class="stat-card">
+            <div class="stat-value">149,043</div>
+            <div class="stat-label">Total Rows</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">14</div>
+            <div class="stat-label">Columns</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">66.02 MB</div>
+            <div class="stat-label">Memory Usage</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">0</div>
+            <div class="stat-label">Duplicate Rows</div>
+        </div>
+    </div>
+
+    <!-- Column Types -->
+    <h2>Column Data Types</h2>
+    <table>
+        <tr><th>Column</th><th>Data Type</th><th>Unique Values</th><th>Missing</th></tr>
+        <tr>
+            <td>Time</td>
+            <td>int64</td>
+            <td>87</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Protcol</td>
+            <td>str</td>
+            <td>3</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Flag</td>
+            <td>str</td>
+            <td>9</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Family</td>
+            <td>str</td>
+            <td>17</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Clusters</td>
+            <td>int64</td>
+            <td>9</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>SeddAddress</td>
+            <td>str</td>
+            <td>6</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>ExpAddress</td>
+            <td>str</td>
+            <td>7</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>BTC</td>
+            <td>float32</td>
+            <td>1,087</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>USD</td>
+            <td>float32</td>
+            <td>5,267</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Netflow_Bytes</td>
+            <td>float32</td>
+            <td>5,818</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>IPaddress</td>
+            <td>str</td>
+            <td>4</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Threats</td>
+            <td>str</td>
+            <td>9</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Port</td>
+            <td>int64</td>
+            <td>4</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+        <tr>
+            <td>Prediction</td>
+            <td>str</td>
+            <td>3</td>
+            <td class="good">0 (0.0%)</td>
+        </tr>
+    </table>
+
+    <!-- Label Distribution -->
+    <h2>Label Distribution (Prediction)</h2>
+    <table>
+        <tr><th>Label</th><th>Description</th><th>Count</th><th>Percentage</th></tr>
+        <tr>
+            <td><span class="badge badge-s">S</span></td>
+            <td>Signature (Normal)</td>
+            <td>66,380</td>
+            <td>44.54%</td>
+        </tr>
+        <tr>
+            <td><span class="badge badge-a">A</span></td>
+            <td>Anomaly (Ransomware)</td>
+            <td>42,561</td>
+            <td>28.56%</td>
+        </tr>
+        <tr>
+            <td><span class="badge badge-ss">SS</span></td>
+            <td>Super Signature (Normal)</td>
+            <td>40,102</td>
+            <td>26.91%</td>
+        </tr>
+    </table>
+
+    <!-- Numeric Statistics -->
+    <h2>Numeric Column Statistics</h2>
+    <table>
+        <tr><th>Column</th><th>Mean</th><th>Std</th><th>Min</th><th>25%</th><th>50%</th><th>75%</th><th>Max</th></tr>
+        <tr>
+            <td>Time</td>
+            <td>21.47</td>
+            <td>15.88</td>
+            <td>-10.00</td>
+            <td>8.00</td>
+            <td>19.00</td>
+            <td>32.00</td>
+            <td>96.00</td>
+        </tr>
+        <tr>
+            <td>Clusters</td>
+            <td>2.35</td>
+            <td>2.83</td>
+            <td>1.00</td>
+            <td>1.00</td>
+            <td>1.00</td>
+            <td>2.00</td>
+            <td>12.00</td>
+        </tr>
+        <tr>
+            <td>BTC</td>
+            <td>30.55</td>
+            <td>101.45</td>
+            <td>1.00</td>
+            <td>8.00</td>
+            <td>13.00</td>
+            <td>22.00</td>
+            <td>1980.00</td>
+        </tr>
+        <tr>
+            <td>USD</td>
+            <td>14863.44</td>
+            <td>26849.44</td>
+            <td>1.00</td>
+            <td>512.00</td>
+            <td>4321.00</td>
+            <td>18454.00</td>
+            <td>126379.00</td>
+        </tr>
+        <tr>
+            <td>Netflow_Bytes</td>
+            <td>2021.28</td>
+            <td>2271.42</td>
+            <td>1.00</td>
+            <td>353.00</td>
+            <td>1031.00</td>
+            <td>3188.00</td>
+            <td>12360.00</td>
+        </tr>
+        <tr>
+            <td>Port</td>
+            <td>5063.95</td>
+            <td>2.70</td>
+            <td>5061.00</td>
+            <td>5062.00</td>
+            <td>5062.00</td>
+            <td>5066.00</td>
+            <td>5068.00</td>
+        </tr>
+    </table>
+
+    <!-- Skewness & Kurtosis -->
+    <h2>Skewness & Kurtosis</h2>
+    <p style="color: #a0a0c0; margin-bottom: 10px;">
+        High skewness indicates asymmetric distribution. Netflow_Bytes is typically highly right-skewed.
+    </p>
+    <table>
+        <tr><th>Column</th><th>Skewness</th><th>Kurtosis</th><th>Status</th></tr>
+        <tr>
+            <td>Time</td>
+            <td class="good">0.7039</td>
+            <td>-0.4953</td>
+            <td class="good">OK</td>
+        </tr>
+        <tr>
+            <td>Clusters</td>
+            <td class="highlight">2.2344</td>
+            <td>3.4129</td>
+            <td class="highlight">HIGH SKEW</td>
+        </tr>
+        <tr>
+            <td>BTC</td>
+            <td class="highlight">11.9364</td>
+            <td>173.263</td>
+            <td class="highlight">HIGH SKEW</td>
+        </tr>
+        <tr>
+            <td>USD</td>
+            <td class="highlight">3.2318</td>
+            <td>10.4089</td>
+            <td class="highlight">HIGH SKEW</td>
+        </tr>
+        <tr>
+            <td>Netflow_Bytes</td>
+            <td class="warn">1.5737</td>
+            <td>2.3916</td>
+            <td class="warn">Moderate</td>
+        </tr>
+        <tr>
+            <td>Port</td>
+            <td class="good">0.274</td>
+            <td>-1.6035</td>
+            <td class="good">OK</td>
+        </tr>
+    </table>
+
+    <!-- Zero-Value Analysis -->
+    <h2>Zero-Value Analysis (Numeric Columns)</h2>
+    <table>
+        <tr><th>Column</th><th>Zero Count</th><th>Percentage</th></tr>
+        <tr>
+            <td>Time</td>
+            <td>919</td>
+            <td>0.62%</td>
+        </tr>
+        <tr>
+            <td>Clusters</td>
+            <td>0</td>
+            <td>0.0%</td>
+        </tr>
+        <tr>
+            <td>BTC</td>
+            <td>0</td>
+            <td>0.0%</td>
+        </tr>
+        <tr>
+            <td>USD</td>
+            <td>0</td>
+            <td>0.0%</td>
+        </tr>
+        <tr>
+            <td>Netflow_Bytes</td>
+            <td>0</td>
+            <td>0.0%</td>
+        </tr>
+        <tr>
+            <td>Port</td>
+            <td>0</td>
+            <td>0.0%</td>
+        </tr>
+    </table>
+
+    <!-- Categorical Cardinality -->
+    <h2>Categorical Column Cardinality</h2>
+    <table>
+        <tr><th>Column</th><th>Unique Values</th><th>Cardinality</th></tr>
+        <tr>
+            <td>Protcol</td>
+            <td>3</td>
+            <td>LOW</td>
+        </tr>
+        <tr>
+            <td>Flag</td>
+            <td>9</td>
+            <td>MEDIUM</td>
+        </tr>
+        <tr>
+            <td>Family</td>
+            <td>17</td>
+            <td>MEDIUM</td>
+        </tr>
+        <tr>
+            <td>SeddAddress</td>
+            <td>6</td>
+            <td>MEDIUM</td>
+        </tr>
+        <tr>
+            <td>ExpAddress</td>
+            <td>7</td>
+            <td>MEDIUM</td>
+        </tr>
+        <tr>
+            <td>IPaddress</td>
+            <td>4</td>
+            <td>LOW</td>
+        </tr>
+        <tr>
+            <td>Threats</td>
+            <td>9</td>
+            <td>MEDIUM</td>
+        </tr>
+        <tr>
+            <td>Prediction</td>
+            <td>3</td>
+            <td>LOW</td>
+        </tr>
+    </table>
+
+    <!-- Unique Values for Low-Cardinality Columns -->
+    <h2>Value Distributions (Low-Cardinality Columns)</h2>
+    <h3>Time</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>20</td><td>11,393</td></tr>
+        <tr><td>1</td><td>6,845</td></tr>
+        <tr><td>7</td><td>6,359</td></tr>
+        <tr><td>10</td><td>5,193</td></tr>
+        <tr><td>4</td><td>4,848</td></tr>
+        <tr><td>6</td><td>4,818</td></tr>
+        <tr><td>13</td><td>4,655</td></tr>
+        <tr><td>8</td><td>4,272</td></tr>
+        <tr><td>9</td><td>4,235</td></tr>
+        <tr><td>5</td><td>3,960</td></tr>
+    </table>
+    <h3>Protcol</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>TCP</td><td>68,115</td></tr>
+        <tr><td>UDP</td><td>43,394</td></tr>
+        <tr><td>ICMP</td><td>37,534</td></tr>
+    </table>
+    <h3>Flag</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>AF</td><td>53,942</td></tr>
+        <tr><td>APS</td><td>25,177</td></tr>
+        <tr><td>R</td><td>17,549</td></tr>
+        <tr><td>APSF</td><td>16,047</td></tr>
+        <tr><td>ARF</td><td>11,685</td></tr>
+        <tr><td>AP</td><td>9,883</td></tr>
+        <tr><td>ASF</td><td>7,836</td></tr>
+        <tr><td>APRSF</td><td>5,286</td></tr>
+        <tr><td>A</td><td>1,638</td></tr>
+    </table>
+    <h3>Family</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>Locky</td><td>25,062</td></tr>
+        <tr><td>SamSam</td><td>19,657</td></tr>
+        <tr><td>WannaCry</td><td>16,110</td></tr>
+        <tr><td>JigSaw</td><td>13,712</td></tr>
+        <tr><td>Flyper</td><td>12,014</td></tr>
+        <tr><td>DMALocker</td><td>11,360</td></tr>
+        <tr><td>APT</td><td>9,730</td></tr>
+        <tr><td>CryptXXX</td><td>9,335</td></tr>
+        <tr><td>Razy</td><td>7,862</td></tr>
+        <tr><td>Globe</td><td>7,373</td></tr>
+        <tr><td>EDA2</td><td>6,054</td></tr>
+        <tr><td>TowerWeb</td><td>4,381</td></tr>
+        <tr><td>Cryptohitman</td><td>4,134</td></tr>
+        <tr><td>NoobCrypt</td><td>1,248</td></tr>
+        <tr><td>CryptoLocker</td><td>788</td></tr>
+        <tr><td>CryptoLocker2015</td><td>150</td></tr>
+        <tr><td>Globev3</td><td>73</td></tr>
+    </table>
+    <h3>Clusters</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>1</td><td>96,824</td></tr>
+        <tr><td>2</td><td>25,033</td></tr>
+        <tr><td>3</td><td>9,234</td></tr>
+        <tr><td>9</td><td>9,125</td></tr>
+        <tr><td>11</td><td>6,591</td></tr>
+        <tr><td>10</td><td>1,565</td></tr>
+        <tr><td>8</td><td>476</td></tr>
+        <tr><td>7</td><td>174</td></tr>
+        <tr><td>12</td><td>21</td></tr>
+    </table>
+    <h3>SeddAddress</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>1DA11mPS</td><td>58,453</td></tr>
+        <tr><td>17dcMo4V</td><td>40,201</td></tr>
+        <tr><td>1GZkujBR</td><td>31,569</td></tr>
+        <tr><td>1NKi9AK5</td><td>14,763</td></tr>
+        <tr><td>1AEoiHYZ</td><td>3,096</td></tr>
+        <tr><td>1KZKcvx4</td><td>961</td></tr>
+    </table>
+    <h3>ExpAddress</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>1DiCeTjB</td><td>56,311</td></tr>
+        <tr><td>1SYSTEMQ</td><td>36,656</td></tr>
+        <tr><td>18e372GN</td><td>29,460</td></tr>
+        <tr><td>1BonuSr7</td><td>15,122</td></tr>
+        <tr><td>1CLag5cd</td><td>8,641</td></tr>
+        <tr><td>1Lc7xTpP</td><td>2,780</td></tr>
+        <tr><td>1</td><td>73</td></tr>
+    </table>
+    <h3>BTC</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>30.0</td><td>19,520</td></tr>
+        <tr><td>11.0</td><td>18,346</td></tr>
+        <tr><td>2.0</td><td>12,340</td></tr>
+        <tr><td>9.0</td><td>11,970</td></tr>
+        <tr><td>22.0</td><td>10,742</td></tr>
+        <tr><td>3.0</td><td>10,416</td></tr>
+        <tr><td>19.0</td><td>9,117</td></tr>
+        <tr><td>13.0</td><td>7,679</td></tr>
+        <tr><td>20.0</td><td>6,294</td></tr>
+        <tr><td>12.0</td><td>5,298</td></tr>
+    </table>
+    <h3>USD</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>1.0</td><td>16,392</td></tr>
+        <tr><td>21345.0</td><td>15,576</td></tr>
+        <tr><td>18454.0</td><td>10,591</td></tr>
+        <tr><td>4321.0</td><td>1,971</td></tr>
+        <tr><td>50991.0</td><td>1,087</td></tr>
+        <tr><td>23221.0</td><td>1,010</td></tr>
+        <tr><td>300.0</td><td>224</td></tr>
+        <tr><td>349.0</td><td>120</td></tr>
+        <tr><td>343.0</td><td>114</td></tr>
+        <tr><td>301.0</td><td>110</td></tr>
+    </table>
+    <h3>Netflow_Bytes</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>98.0</td><td>320</td></tr>
+        <tr><td>56.0</td><td>268</td></tr>
+        <tr><td>86.0</td><td>249</td></tr>
+        <tr><td>26.0</td><td>247</td></tr>
+        <tr><td>74.0</td><td>246</td></tr>
+        <tr><td>140.0</td><td>244</td></tr>
+        <tr><td>50.0</td><td>242</td></tr>
+        <tr><td>8.0</td><td>239</td></tr>
+        <tr><td>14.0</td><td>236</td></tr>
+        <tr><td>41.0</td><td>235</td></tr>
+    </table>
+    <h3>IPaddress</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>C</td><td>67,699</td></tr>
+        <tr><td>A</td><td>48,789</td></tr>
+        <tr><td>B</td><td>29,650</td></tr>
+        <tr><td>D</td><td>2,905</td></tr>
+    </table>
+    <h3>Threats</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>SSH</td><td>24,726</td></tr>
+        <tr><td>Spam</td><td>23,207</td></tr>
+        <tr><td>UDP Scan</td><td>20,781</td></tr>
+        <tr><td>Bonet</td><td>16,523</td></tr>
+        <tr><td>Blacklist</td><td>16,356</td></tr>
+        <tr><td>Port Scanning</td><td>15,910</td></tr>
+        <tr><td>DoS</td><td>12,731</td></tr>
+        <tr><td>Scan</td><td>12,568</td></tr>
+        <tr><td>NerisBonet</td><td>6,241</td></tr>
+    </table>
+    <h3>Port</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>5066</td><td>43,783</td></tr>
+        <tr><td>5062</td><td>43,258</td></tr>
+        <tr><td>5061</td><td>36,645</td></tr>
+        <tr><td>5068</td><td>25,357</td></tr>
+    </table>
+    <h3>Prediction</h3>
+    <table>
+        <tr><th>Value</th><th>Count</th></tr>
+        <tr><td>S</td><td>66,380</td></tr>
+        <tr><td>A</td><td>42,561</td></tr>
+        <tr><td>SS</td><td>40,102</td></tr>
+    </table>
+
+    <!-- First 5 Rows -->
+    <h2>Sample Data (First 5 Rows)</h2>
+    <div style="overflow-x: auto;">
+    <table>
+        <tr><th>Time</th><th>Protcol</th><th>Flag</th><th>Family</th><th>Clusters</th><th>SeddAddress</th><th>ExpAddress</th><th>BTC</th><th>USD</th><th>Netflow_Bytes</th><th>IPaddress</th><th>Threats</th><th>Port</th><th>Prediction</th></tr>
+        <tr><td>50</td><td>TCP</td><td>A</td><td>WannaCry</td><td>1</td><td>1DA11mPS</td><td>1BonuSr7</td><td>1.0</td><td>500.0</td><td>5.0</td><td>A</td><td>Bonet</td><td>5061</td><td>SS</td></tr>
+        <tr><td>40</td><td>TCP</td><td>A</td><td>WannaCry</td><td>1</td><td>1DA11mPS</td><td>1BonuSr7</td><td>1.0</td><td>504.0</td><td>8.0</td><td>A</td><td>Bonet</td><td>5061</td><td>SS</td></tr>
+        <tr><td>30</td><td>TCP</td><td>A</td><td>WannaCry</td><td>1</td><td>1DA11mPS</td><td>1BonuSr7</td><td>1.0</td><td>508.0</td><td>7.0</td><td>A</td><td>Bonet</td><td>5061</td><td>SS</td></tr>
+        <tr><td>20</td><td>TCP</td><td>A</td><td>WannaCry</td><td>1</td><td>1DA11mPS</td><td>1BonuSr7</td><td>1.0</td><td>512.0</td><td>15.0</td><td>A</td><td>Bonet</td><td>5061</td><td>SS</td></tr>
+        <tr><td>57</td><td>TCP</td><td>A</td><td>WannaCry</td><td>1</td><td>1DA11mPS</td><td>1BonuSr7</td><td>1.0</td><td>516.0</td><td>9.0</td><td>A</td><td>Bonet</td><td>5061</td><td>SS</td></tr>
+    </table>
+    </div>
+
+    <p style="color: #6a6a8a; margin-top: 40px; text-align: center; font-size: 0.8rem;">
+        RansomShield Data Inspection Report | UGRansome Dataset
+    </p>
+</body>
+</html>
